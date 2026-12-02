@@ -193,9 +193,8 @@ html.is-entered .scroll-cue.is-hidden {
   color: var(--color-foreground);
 }
 .wish figcaption span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere; /* tên dài xuống dòng, không bị cắt */
 }
 .wish__avatar {
   flex: none;
@@ -217,13 +216,6 @@ html.is-entered .scroll-cue.is-hidden {
   line-height: 1.5;
   color: var(--color-foreground);
   overflow-wrap: anywhere;
-}
-/* Đang bay: lời nhắn dài tối đa 7 dòng để thiệp không quá cao */
-.wishes__stage:not(.is-static) .wish__text {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 7;
-  overflow: hidden;
 }
 .wish.is-mine blockquote {
   background: #E4EEF2;
