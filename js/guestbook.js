@@ -44,18 +44,49 @@
 
   let items = [];
   let queue = [];
-  let timer = null;
   let visible = false;
-  let lane = 0;
   let isReady = false; // sổ tix3 đã sẵn sàng nhận lời nhắn
 
-  const lanes = () => (innerWidth < 600 ? 2 : innerWidth < 1100 ? 3 : 4);
+  /* ---- Thiệp bay lên theo làn, không bao giờ chồng lên nhau ----
+     - Các làn chia đều bề ngang khung, có khe hở giữa; thiệp nằm gọn trong làn của nó.
+     - Mọi thiệp bay cùng một tốc độ (px/giây), nên thiệp sau không đuổi kịp thiệp trước.
+     - Một làn chỉ nhận thiệp mới khi thiệp trước đã bay lên hết chiều cao của nó + khoảng cách.
+     - Rê chuột vào khung (hoặc chạm trên điện thoại) để dừng lại đọc; rê ra / chạm lại để chạy tiếp. */
+  const GUTTER = 14; // khe giữa hai làn (px)
+  const GAP = 22; // khoảng cách dọc tối thiểu giữa hai thiệp trong một làn (px)
+  const MIN_SPAWN_MS = 700; // giữa hai lần thả thiệp bất kỳ
+  const speed = () => (innerWidth < 600 ? 32 : 40); // px/giây
+  const laneCount = () => {
+    const w = stage.clientWidth;
+    return w < 340 ? 1 : w < 600 ? 2 : w < 1000 ? 3 : 4;
+  };
+
+  let lanes = []; // mỗi làn: thời điểm (performance.now) sẵn sàng nhận thiệp mới
+  let anims = new Set();
+  let tickTimer = null;
+  let lastSpawn = -Infinity;
+  let nextLane = 0;
+  let paused = false; // đang dừng (người xem dừng để đọc, hoặc khung đã ra khỏi màn hình)
+  let userPaused = false;
+  let pausedAt = 0;
+  let pendingMine = null; // lời nhắn vừa gửi: thả trước tiên
+
+  function resetLanes() {
+    anims.forEach((a) => a.cancel());
+    anims.clear();
+    stage.querySelectorAll(".wish").forEach((x) => x.remove());
+    lanes = Array(laneCount()).fill(0);
+    nextLane = 0;
+  }
 
   function makeCard(it, mine) {
     const card = document.createElement("figure");
     card.className = "wish" + (mine ? " is-mine" : "");
     const quote = document.createElement("blockquote");
-    quote.textContent = it.msg; // textContent: không chèn HTML từ lời nhắn
+    const text = document.createElement("span");
+    text.className = "wish__text";
+    text.textContent = it.msg; // textContent: không chèn HTML từ lời nhắn
+    quote.append(text);
     const caption = document.createElement("figcaption");
     const avatar = document.createElement("img");
     avatar.className = "wish__avatar";
@@ -71,36 +102,112 @@
     return card;
   }
 
-  function spawn(it, mine = false) {
-    if (!it) return;
-    const n = lanes();
-    const k = lane++ % n;
+  function spawnIn(k, it, mine) {
+    const n = lanes.length;
+    const W = stage.clientWidth;
+    const H = stage.clientHeight;
+    const laneW = W / n;
+    const cardW = Math.min(300, laneW - GUTTER);
     const card = makeCard(it, mine);
-    card.style.setProperty("--x", `${((k + 0.5) / n) * 100}%`);
-    card.style.setProperty("--sway", `${(k % 2 ? 1 : -1) * (8 + Math.random() * 14)}px`);
-    card.style.setProperty("--tilt", `${(Math.random() * 4 - 2).toFixed(1)}deg`);
-    card.style.setProperty("--dur", `${(15 + Math.random() * 5).toFixed(1)}s`);
-    card.style.setProperty("--h", `${stage.clientHeight}px`);
-    card.addEventListener("animationend", () => card.remove());
+    card.style.setProperty("--w", `${cardW}px`);
+    card.style.setProperty("--left", `${k * laneW + (laneW - cardW) / 2}px`);
     stage.appendChild(card);
+    const h = card.offsetHeight;
+    const v = speed();
+    const dist = H + h;
+    const sway = (k % 2 ? 1 : -1) * Math.min(6, GUTTER / 2 - 2); // đung đưa nhẹ, không lấn sang làn bên
+    const anim = card.animate(
+      [
+        { transform: "translate3d(0, 0, 0)", opacity: 0 },
+        { opacity: 1, offset: 0.06 },
+        { transform: `translate3d(${sway}px, ${-dist / 2}px, 0)`, offset: 0.5 },
+        { opacity: 1, offset: 0.94 },
+        { transform: `translate3d(0, ${-dist}px, 0)`, opacity: 0 },
+      ],
+      { duration: (dist / v) * 1000, easing: "linear", fill: "forwards" },
+    );
+    if (paused) anim.pause();
+    anims.add(anim);
+    anim.onfinish = () => {
+      anims.delete(anim);
+      card.remove();
+    };
+    const now = performance.now();
+    lanes[k] = now + ((h + GAP) / v) * 1000; // làn rảnh khi đáy thiệp đã lên cách mép dưới GAP px
+    lastSpawn = now;
   }
 
-  function nextFromQueue() {
-    if (!items.length) return;
+  function freeLane(now) {
+    const n = lanes.length;
+    for (let i = 0; i < n; i++) {
+      const k = (nextLane + i) % n;
+      if (lanes[k] <= now) {
+        nextLane = k + 1;
+        return k;
+      }
+    }
+    return -1;
+  }
+
+  function tick() {
+    if (paused || !visible || reduceMotion) return;
+    if (lanes.length !== laneCount()) resetLanes(); // đổi kích thước màn hình: xếp lại làn
+    const now = performance.now();
+    if (now - lastSpawn < MIN_SPAWN_MS) return;
+    if (!pendingMine && !items.length) return;
+    const k = freeLane(now);
+    if (k < 0) return;
+    if (pendingMine) {
+      spawnIn(k, pendingMine, true);
+      pendingMine = null;
+      return;
+    }
     if (!queue.length) queue = [...items].sort(() => Math.random() - 0.5);
-    spawn(queue.shift());
+    spawnIn(k, queue.shift(), false);
   }
 
   function start() {
-    if (timer || !items.length || reduceMotion) return;
-    nextFromQueue();
-    timer = setInterval(nextFromQueue, innerWidth < 600 ? 3600 : 2600);
+    if (tickTimer || reduceMotion) return;
+    if (!lanes.length) resetLanes();
+    tickTimer = setInterval(tick, 250);
+    tick();
   }
 
-  function stop() {
-    clearInterval(timer);
-    timer = null;
+  function setPaused(on) {
+    on = on || !visible; // ra khỏi màn hình thì luôn dừng
+    if (on === paused) return;
+    const now = performance.now();
+    paused = on;
+    if (on) {
+      pausedAt = now;
+      anims.forEach((a) => a.pause());
+    } else {
+      const d = now - pausedAt; // dời lịch các làn đúng bằng thời gian đã dừng
+      lanes = lanes.map((t) => t + d);
+      lastSpawn += d;
+      anims.forEach((a) => a.play());
+    }
+    stage.classList.toggle("is-paused", userPaused);
   }
+
+  // Dừng để đọc: rê chuột vào khung (máy tính) hoặc chạm vào khung (điện thoại)
+  const touchFirst = matchMedia("(hover: none)").matches;
+  const HINT_RUN = touchFirst ? "Chạm vào khung để dừng lại đọc" : "Rê chuột vào khung để dừng lại đọc";
+  const HINT_STOP = touchFirst ? "Đang dừng, chạm lần nữa để chạy tiếp" : "Đang dừng để đọc";
+  const hint = document.createElement("p");
+  hint.className = "wishes__hint";
+  hint.setAttribute("aria-live", "polite");
+  hint.textContent = HINT_RUN;
+  stage.after(hint);
+  const userPause = (on) => {
+    userPaused = on;
+    setPaused(on);
+    hint.textContent = on ? HINT_STOP : HINT_RUN;
+    hint.classList.toggle("is-on", on);
+  };
+  stage.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") userPause(true); });
+  stage.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") userPause(false); });
+  stage.addEventListener("pointerup", (e) => { if (e.pointerType !== "mouse") userPause(!userPaused); });
 
   function renderStatic() {
     stage.classList.add("is-static");
@@ -150,7 +257,7 @@
         entries.forEach((e) => {
           visible = e.isIntersecting;
           if (visible) start();
-          else stop();
+          setPaused(userPaused); // ra khỏi màn hình: dừng; quay lại: chạy tiếp đúng chỗ
         }),
       { threshold: 0.15 },
     ).observe(stage);
@@ -223,7 +330,8 @@
           empty.hidden = true;
           if (reduceMotion) renderStatic();
           else {
-            spawn(it, true);
+            pendingMine = it; // thả vào làn rảnh sớm nhất, không chen lên thiệp khác
+            userPause(false);
             start();
           }
           form.reset();
