@@ -130,6 +130,70 @@
       .sound[aria-pressed="false"] .off {
         display: inline;
       }
+      /* Nút nổi "Ảnh & clip" (kiểu nút Zalo): mở thư mục Google Drive của sự kiện */
+      .media-fab {
+        position: fixed;
+        right: 16px;
+        bottom: calc(16px + 44px + 14px + env(safe-area-inset-bottom));
+        z-index: 2;
+        display: grid;
+        place-items: center;
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        color: #fff;
+        background: #1F5E7A;
+        box-shadow: 0 8px 22px rgba(20, 20, 28, 0.28);
+        text-decoration: none;
+        transition: transform 140ms ease-out, background-color 140ms ease-out;
+      }
+      .media-fab svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+      /* Vòng sáng lan ra như nút Zalo */
+      .media-fab::before,
+      .media-fab::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: #1F5E7A;
+        opacity: 0.45;
+        z-index: -1;
+        animation: fab-ring 2.4s ease-out infinite;
+      }
+      .media-fab::after { animation-delay: 1.2s; }
+      @keyframes fab-ring {
+        from { transform: scale(1); opacity: 0.45; }
+        to { transform: scale(1.7); opacity: 0; }
+      }
+      .media-fab__label {
+        position: absolute;
+        right: calc(100% + 10px);
+        top: 50%;
+        translate: 0 -50%;
+        padding: 8px 12px;
+        border-radius: 999px;
+        white-space: nowrap;
+        font: 500 14px/1 var(--font);
+        color: #fff;
+        background: rgba(20, 20, 28, 0.82);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 150ms ease-out;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .media-fab:hover { transform: translateY(-2px); background-color: #184C63; }
+        .media-fab:hover .media-fab__label { opacity: 1; }
+      }
+      /* Điện thoại: nằm cao hơn nút "Gửi lời nhắn" ở giữa đáy màn hình để không sát nhau */
+      @media (max-width: 600px) {
+        .media-fab { bottom: calc(124px + env(safe-area-inset-bottom)); }
+      }
+      .media-fab:active { transform: scale(0.95); }
+      .media-fab:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+      .media-fab:focus-visible .media-fab__label { opacity: 1; }
+      @media (prefers-reduced-motion: reduce) {
+        .media-fab::before, .media-fab::after { animation: none; opacity: 0; }
+      }
       /* Màn chào "bức tường": đĩa CD quay; chạm → đĩa quay nhanh, nứt dọc giữa → tường tách đôi, nhạc bật
          (trình duyệt không cho tự phát nhạc có tiếng nên cần 1 lần chạm) */
       :root {
@@ -457,6 +521,20 @@
       autoplay
       loop
     ></audio>
+    <a
+      class="media-fab"
+      href="https://drive.google.com/drive/folders/16rrouopZTJqN1rQbTTrpBtK5PQhRe73V"
+      target="_blank"
+      rel="noopener"
+      aria-label="Xem ảnh và clip TIX3 Live Tour (mở Google Drive)"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="14" rx="2.5" />
+        <circle cx="9" cy="10" r="1.6" />
+        <path d="M21 16l-5-5-8 8" />
+      </svg>
+      <span class="media-fab__label">Ảnh &amp; clip sự kiện</span>
+    </a>
     <button
       class="sound"
       id="sound"
