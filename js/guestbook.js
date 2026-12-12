@@ -269,6 +269,15 @@
   const scrollBehavior = reduceMotion ? "auto" : "smooth";
 
   // Gợi ý "Gửi lời nhắn cho Bức Tường" ở cuối màn hình poster: ẩn khi poster đã cuộn khỏi phần lớn màn hình
+  // Bong bóng lời mời của nút ảnh & clip: chỉ hiện khi poster còn chiếm phần lớn màn hình
+  const fab = document.querySelector(".media-fab");
+  const posterEl = document.querySelector(".stage");
+  if (fab && posterEl && "IntersectionObserver" in window) {
+    new IntersectionObserver(([e]) => fab.classList.toggle("is-quiet", e.intersectionRatio < 0.6), {
+      threshold: [0, 0.6, 1],
+    }).observe(posterEl);
+  }
+
   const cue = document.getElementById("scrollCue");
   const posterStage = document.querySelector(".stage");
   const section = document.getElementById("guestbook");
