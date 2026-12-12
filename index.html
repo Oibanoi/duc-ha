@@ -189,7 +189,22 @@
         background: #fff;
         box-shadow: 0 6px 20px rgba(20, 20, 28, 0.18);
         pointer-events: none;
+        overflow: hidden;
+        transform-origin: right bottom;
         transition: opacity 250ms ease-out, transform 250ms ease-out;
+      }
+      /* Vệt sáng đỏ nhạt lướt qua chữ, cùng nhịp với logo rung */
+      .media-fab__label::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(100deg, transparent 30%, rgba(179, 38, 46, 0.16) 50%, transparent 70%);
+        transform: translateX(-110%);
+        animation: fab-shine 3.5s ease-in-out 1s infinite;
+      }
+      @keyframes fab-shine {
+        0%, 55% { transform: translateX(-110%); }
+        80%, 100% { transform: translateX(110%); }
       }
       .media-fab.is-quiet .media-fab__label { opacity: 0; transform: translateX(6px); }
       /* Bàn tay ở cuối câu trong bong bóng, chọc về phía nút */
@@ -215,9 +230,21 @@
         96% { transform: rotate(-2deg); }
       }
       /* Bong bóng hiện ra kiểu "bật" khi vào trang */
-      html.is-entered .media-fab__label { animation: fab-pop 500ms cubic-bezier(0.2, 1.4, 0.4, 1) 300ms backwards; }
+      /* rồi cả bong bóng nảy nhẹ về phía nút, cùng lúc logo rung */
+      html.is-entered .media-fab__label {
+        animation:
+          fab-pop 500ms cubic-bezier(0.2, 1.4, 0.4, 1) 300ms backwards,
+          fab-nudge 3.5s ease-in-out 1s infinite;
+      }
       @keyframes fab-pop {
         from { opacity: 0; transform: scale(0.85) translateX(10px); }
+      }
+      @keyframes fab-nudge {
+        0%, 74%, 100% { transform: none; }
+        79% { transform: translateX(6px) scale(1.05) rotate(-1.5deg); }
+        84% { transform: translateX(-3px) scale(0.98) rotate(1deg); }
+        89% { transform: translateX(3px) scale(1.02) rotate(-0.5deg); }
+        94% { transform: translateX(0) scale(1); }
       }
       @media (hover: hover) and (pointer: fine) {
         .media-fab:hover { transform: translateY(-2px); }
@@ -232,7 +259,7 @@
       .media-fab:focus-visible .media-fab__label { opacity: 1; }
       @media (prefers-reduced-motion: reduce) {
         .media-fab::before, .media-fab::after { animation: none; opacity: 0; }
-        .media-fab__hand, .media-fab__logo, html.is-entered .media-fab__label { animation: none; }
+        .media-fab__hand, .media-fab__logo, html.is-entered .media-fab__label, .media-fab__label::after { animation: none; }
       }
       /* Màn chào "bức tường": đĩa CD quay; chạm → đĩa quay nhanh, nứt dọc giữa → tường tách đôi, nhạc bật
          (trình duyệt không cho tự phát nhạc có tiếng nên cần 1 lần chạm) */
