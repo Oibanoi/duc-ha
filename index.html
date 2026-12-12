@@ -230,21 +230,18 @@
         96% { transform: rotate(-2deg); }
       }
       /* Bong bóng hiện ra kiểu "bật" khi vào trang */
-      /* rồi cả bong bóng nảy nhẹ về phía nút, cùng lúc logo rung */
+      /* rồi cả bong bóng trỏ trỏ về phía nút liên tục, cùng nhịp với bàn tay */
       html.is-entered .media-fab__label {
         animation:
           fab-pop 500ms cubic-bezier(0.2, 1.4, 0.4, 1) 300ms backwards,
-          fab-nudge 3.5s ease-in-out 1s infinite;
+          fab-poke-bubble 0.9s ease-in-out 800ms infinite;
       }
       @keyframes fab-pop {
         from { opacity: 0; transform: scale(0.85) translateX(10px); }
       }
-      @keyframes fab-nudge {
-        0%, 74%, 100% { transform: none; }
-        79% { transform: translateX(6px) scale(1.05) rotate(-1.5deg); }
-        84% { transform: translateX(-3px) scale(0.98) rotate(1deg); }
-        89% { transform: translateX(3px) scale(1.02) rotate(-0.5deg); }
-        94% { transform: translateX(0) scale(1); }
+      @keyframes fab-poke-bubble {
+        0%, 100% { transform: translateX(-4px); }
+        50% { transform: translateX(4px); }
       }
       @media (hover: hover) and (pointer: fine) {
         .media-fab:hover { transform: translateY(-2px); }
