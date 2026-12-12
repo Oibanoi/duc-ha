@@ -175,11 +175,11 @@
       /* Bong bóng lời mời cạnh nút (như lời chào của nút Zalo): hiện ở màn hình poster, ẩn khi đã cuộn xuống */
       .media-fab__label {
         position: absolute;
-        right: calc(100% + 46px); /* chừa chỗ cho bàn tay chỉ vào nút */
+        right: calc(100% + 14px);
         top: 50%;
         translate: 0 -50%;
         width: max-content;
-        max-width: min(250px, calc(100vw - 140px));
+        max-width: min(260px, calc(100vw - 110px));
         box-sizing: border-box;
         padding: 10px 14px;
         border-radius: 16px 16px 4px 16px;
@@ -192,23 +192,18 @@
         transition: opacity 250ms ease-out, transform 250ms ease-out;
       }
       .media-fab.is-quiet .media-fab__label { opacity: 0; transform: translateX(6px); }
-      /* Bàn tay chỉ vào nút: chọc tới chọc lui */
+      /* Bàn tay ở cuối câu trong bong bóng, chọc về phía nút */
       .media-fab__hand {
-        position: absolute;
-        right: calc(100% + 6px);
-        top: 50%;
-        margin-top: -17px;
-        font: 30px/34px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
-        filter: drop-shadow(0 3px 4px rgba(20, 20, 28, 0.25));
-        pointer-events: none;
+        display: inline-block;
+        margin-left: 4px;
+        font: 18px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+        vertical-align: -2px;
         animation: fab-poke 0.9s ease-in-out infinite;
-        transition: opacity 250ms ease-out;
       }
       @keyframes fab-poke {
         0%, 100% { transform: translateX(-4px); }
         50% { transform: translateX(6px); }
       }
-      .media-fab.is-quiet .media-fab__hand { opacity: 0; }
       /* Logo rung nhẹ như chuông báo, cứ ~3,5 giây một lần */
       .media-fab__logo { animation: fab-ring-bell 3.5s ease-in-out 1s infinite; }
       @keyframes fab-ring-bell {
@@ -577,8 +572,7 @@
       <span class="media-fab__badge" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.7l1.3-2h5l1.3 2h1.7A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z" /><circle cx="12" cy="12.3" r="3.4" /></svg>
       </span>
-      <span class="media-fab__hand" aria-hidden="true">👉</span>
-      <span class="media-fab__label">LINK ẢNH, CLIP TẠI TIX3 TOUR. NHỚ CLICK VÌ CÓ THỂ CÓ BẠN TRONG ĐÓ ĐẤY</span>
+      <span class="media-fab__label">LINK ẢNH, CLIP TẠI TIX3 TOUR. NHỚ CLICK VÌ CÓ THỂ CÓ BẠN TRONG ĐÓ ĐẤY<span class="media-fab__hand" aria-hidden="true">👉</span></span>
     </a>
     <button
       class="sound"
